@@ -38,9 +38,13 @@ Result SensorNotifier::initializeSensorQueue(std::string typeAsString, bool wake
         sensorList = l;
         res = r;
     });
-    if (!ret.isOk() || res != Result::OK) {
+    if (!ret.isOk()) {
+        LOG(ERROR) << "failed to get sensors list: " << ret.description();
+        return Result::UNKNOWN_ERROR;
+    }
+    if (res != Result::OK) {
         LOG(ERROR) << "failed to get sensors list";
-        return ret.isOk() ? res : Result::UNKNOWN_ERROR;
+        return res;
     }
     auto it = std::find_if(sensorList.begin(), sensorList.end(),
                            [&typeAsString, &wakeup](const SensorInfo& sensor) {
@@ -60,10 +64,18 @@ Result SensorNotifier::initializeSensorQueue(std::string typeAsString, bool wake
         this->mQueue = q;
         res = r;
     });
-    if (!ret.isOk() || res != Result::OK || mQueue == nullptr) {
+    if (!ret.isOk()) {
+        LOG(ERROR) << "failed to create event queue: " << ret.description();
+        mQueue = nullptr;
+        return Result::UNKNOWN_ERROR;
+    }
+    if (res != Result::OK) {
         LOG(ERROR) << "failed to create event queue";
         mQueue = nullptr;
-        return ret.isOk() ? res : Result::UNKNOWN_ERROR;
+        return res;
+    }
+    if (mQueue == nullptr) {
+        return Result::NO_INIT;
     }
 
     return Result::OK;
