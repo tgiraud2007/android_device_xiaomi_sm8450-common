@@ -72,6 +72,22 @@ blob_fixups: blob_fixups_user_type = {
             r'\1Target="taro,cape,ukee"\2',
         )
         .regex_replace(
+            r'(Id="0x00001080" Type="(?:1|2)" Enable="true" Target="taro,cape,ukee" Fps="120"\n\s+Resources="0x4303C000, 0xA6428, )0x40800000, 1000, 0x40800100, 1000, 0x40800200, 1000,',
+            r'\g<1>0x40800000, 1440, 0x40800100, 1132, 0x40800200, 1440,',
+        )
+        .regex_replace(
+            r'(Id="0x00001080" Type="4" Enable="true" Timeout="80" Target="taro,cape,ukee" Fps="120"\n\s+Resources="0x4303C000, 0xA6428, )0x40800000, 1000, 0x40800100, 1000, 0x40800200, 1000,',
+            r'\g<1>0x40800000, 1440, 0x40800100, 1132, 0x40800200, 1440,',
+        )
+        .regex_replace(
+            r'(Id="0x00001080" Type="(?:1|4)" Enable="true"(?: Timeout="80")? Target="taro,cape,ukee" Fps="120"\n\s+Resources="[^"]*?0x40CE0200, 0x0023000A)"',
+            r'\1, 0x4280C000, 324"',
+        )
+        .regex_replace(
+            r'(Id="0x00001080" Type="2" Enable="true" Target="taro,cape,ukee" Fps="120"\n\s+Resources="[^"]*?0x40CE0200, 0x0023000A, 0x5FC00000, 0)"',
+            r'\1, 0x4280C000, 324"',
+        )
+        .regex_replace(
             r'(Id="0x000010B0" Type="0" Enable="true" Timeout="0" )Target="taro,cape"',
             r'\1Target="taro,cape,ukee"',
         ),

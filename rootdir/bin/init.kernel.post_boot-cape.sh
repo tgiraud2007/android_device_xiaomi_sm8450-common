@@ -55,11 +55,15 @@ echo 15 15 15 15 15 15 15 15 > /proc/sys/walt/sched_util_busy_hyst_cpu_util
 echo 325 > /proc/sys/walt/walt_low_latency_task_threshold
 
 # cpuset parameters
-echo 0-3 > /dev/cpuset/background/cpus
+echo 0-2 > /dev/cpuset/background/cpus
 echo 0-3 > /dev/cpuset/system-background/cpus
 
 # Turn off scheduler boost at the end
 echo 0 > /proc/sys/walt/sched_boost
+
+# Match Qualcomm 120 Hz WALT parameters (8 ms ravg window + RTG MVP boost)
+echo 2 > /proc/sys/walt/sched_ravg_window_nr_ticks
+echo 119 > /proc/sys/walt/walt_rtg_cfs_boost_prio
 
 # Reset the RT boost, which is 1024 (max) by default, to 128 so that
 # RT tasks (SurfaceFlinger, touch IRQ threads) still ramp the CPU up.
@@ -76,7 +80,7 @@ echo 1 > /sys/devices/system/cpu/cpufreq/policy0/walt/pl
 
 # configure input boost settings
 echo 1132800 0 0 0 1113600 0 0 0 > /proc/sys/walt/input_boost/input_boost_freq
-echo 120 > /proc/sys/walt/input_boost/input_boost_ms
+echo 160 > /proc/sys/walt/input_boost/input_boost_ms
 
 # configure governor settings for gold cluster
 echo "walt" > /sys/devices/system/cpu/cpufreq/policy4/scaling_governor
