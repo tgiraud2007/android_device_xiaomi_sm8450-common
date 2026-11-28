@@ -27,9 +27,18 @@ cc_binary {
 
     shared_libs: [
         "libbase",
+        "libbinder_ndk",
+        "libcutils",
         "libhidlbase",
+        "libnativewindow",
         "libutils",
         "android.frameworks.sensorservice@1.0",
+        "android.hardware.common-V2-ndk",
+        "vendor.qti.hardware.display.config-V7-ndk",
+    ],
+
+    static_libs: [
+        "libaidlcommonsupport",
     ],
 
     whole_static_libs: select(soong_config_variable("xiaomi_sm8450_sensor_notifier", "extension_lib"), {
