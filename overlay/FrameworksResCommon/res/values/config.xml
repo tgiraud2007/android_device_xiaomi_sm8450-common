@@ -194,4 +194,14 @@
 
     <!-- Report OverScroller flings to the flingboost service -->
     <bool name="config_flingBoost">true</bool>
+
+    <!-- Enable haptic feedback on text selection handles -->
+    <bool name="config_enableHapticTextHandle">true</bool>
+
+    <!-- Enable dedicated keyboard vibration settings and intensity slider -->
+    <bool name="config_keyboardVibrationSettingsSupported">true</bool>
+    <bool name="config_keyboardVibrationSettingsIntensitySupported">true</bool>
+
+    <!-- Enable touchscreen haptic scroll feedback -->
+    <bool name="config_viewTouchScreenHapticScrollFeedbackEnabled">true</bool>
 </resources>
