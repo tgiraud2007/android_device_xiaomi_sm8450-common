@@ -90,6 +90,15 @@ blob_fixups: blob_fixups_user_type = {
         .regex_replace(
             r'(Id="0x000010B0" Type="0" Enable="true" Timeout="0" )Target="taro,cape"',
             r'\1Target="taro,cape,ukee"',
+        )
+        .regex_replace(
+            r'(Resources="0x40804000, 0xFFF, 0x40804100, 0xFFF, 0x40804200, 0xFFF" />\n)(    </PerfBoost>)',
+            r'\1\n'
+            r'    <!-- EXPENSIVE_RENDERING: keep GPU min_freq at 364 MHz during heavy GPU/blur rendering -->\n'
+            r'        <Config\n'
+            r'            Id="0x000010A5" Enable="true" Timeout="0" Target="taro,cape,ukee"\n'
+            r'            Resources="0x4280C000, 364" />\n'
+            r'\2',
         ),
     'vendor/etc/perf/targetsysnodesconfigs.xml': blob_fixup()
         .regex_replace(
