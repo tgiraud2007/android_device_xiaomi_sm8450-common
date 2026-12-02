@@ -7,6 +7,7 @@
 #pragma once
 
 #include <cstdint>
+#include <mutex>
 
 enum notify_t {
     BRIGHTNESS = 17,
@@ -36,13 +37,14 @@ class SscCalApiWrapper {
     static SscCalApiWrapper& getInstance();
 
     void initCurrentSensors(bool debug);
-    void processMsg(_oem_msg* msg);
+    bool processMsg(_oem_msg* msg);
 
   private:
     SscCalApiWrapper();
     ~SscCalApiWrapper();
 
-    void* mSscCalApiHandle;
-    process_msg_t process_msg;
-    init_current_sensors_t init_current_sensors;
+    std::mutex mMutex;
+    void* mSscCalApiHandle = nullptr;
+    process_msg_t process_msg = nullptr;
+    init_current_sensors_t init_current_sensors = nullptr;
 };

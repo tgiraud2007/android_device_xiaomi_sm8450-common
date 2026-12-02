@@ -28,19 +28,19 @@ SensorNotifier::~SensorNotifier() {
 
 Result SensorNotifier::initializeSensorQueue(std::string typeAsString, bool wakeup,
                                              sp<IEventQueueCallback> callback) {
-    Result res;
+    Result res = Result::UNKNOWN_ERROR;
     std::vector<SensorInfo> sensorList;
 
-    mManager->getSensorList([&sensorList, &res](const auto& l, auto r) {
+    auto ret = mManager->getSensorList([&sensorList, &res](const auto& l, auto r) {
         sensorList = l;
         res = r;
     });
-    if (res != Result::OK) {
+    if (!ret.isOk() || res != Result::OK) {
         LOG(ERROR) << "failed to get sensors list";
-        return res;
+        return ret.isOk() ? res : Result::UNKNOWN_ERROR;
     }
     auto it = std::find_if(sensorList.begin(), sensorList.end(),
-                           [this, &typeAsString, &wakeup](const SensorInfo& sensor) {
+                           [&typeAsString, &wakeup](const SensorInfo& sensor) {
                                return (sensor.typeAsString == typeAsString) &&
                                       ((sensor.flags & SensorFlagBits::WAKE_UP) == wakeup);
                            });
@@ -52,30 +52,31 @@ Result SensorNotifier::initializeSensorQueue(std::string typeAsString, bool wake
         return Result::NOT_EXIST;
     }
 
-    mManager->createEventQueue(callback, [this, &res](const auto& q, auto r) {
+    res = Result::UNKNOWN_ERROR;
+    ret = mManager->createEventQueue(callback, [this, &res](const auto& q, auto r) {
         this->mQueue = q;
         res = r;
     });
-    if (res != Result::OK) {
+    if (!ret.isOk() || res != Result::OK || mQueue == nullptr) {
         LOG(ERROR) << "failed to create event queue";
-        return res;
+        mQueue = nullptr;
+        return ret.isOk() ? res : Result::UNKNOWN_ERROR;
     }
 
     return Result::OK;
 }
 
 void SensorNotifier::activate() {
-    if (mActive) {
+    if (mActive.exchange(true)) {
         return;
     }
-    mActive = true;
+    if (mThread.joinable()) {
+        mThread.join();
+    }
     mThread = std::thread(&SensorNotifier::notify, this);
 }
 
 void SensorNotifier::deactivate() {
-    if (!mActive) {
-        return;
-    }
     mActive = false;
     if (mThread.joinable()) {
         mThread.join();

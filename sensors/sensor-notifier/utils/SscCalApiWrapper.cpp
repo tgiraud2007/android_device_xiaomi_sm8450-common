@@ -30,7 +30,9 @@ SscCalApiWrapper::SscCalApiWrapper() {
 }
 
 SscCalApiWrapper::~SscCalApiWrapper() {
-    dlclose(mSscCalApiHandle);
+    if (mSscCalApiHandle != nullptr) {
+        dlclose(mSscCalApiHandle);
+    }
 }
 
 SscCalApiWrapper& SscCalApiWrapper::getInstance() {
@@ -39,15 +41,19 @@ SscCalApiWrapper& SscCalApiWrapper::getInstance() {
 }
 
 void SscCalApiWrapper::initCurrentSensors(bool debug) {
-    if (init_current_sensors != NULL) {
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (init_current_sensors != nullptr) {
         init_current_sensors(debug);
     }
 }
 
-void SscCalApiWrapper::processMsg(_oem_msg* msg) {
-    if (process_msg != NULL) {
+bool SscCalApiWrapper::processMsg(_oem_msg* msg) {
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (process_msg != nullptr) {
         LOG(DEBUG) << "sending oem_msg for sensor " << msg->sensorType
                    << " with type: " << msg->notifyType << " and value: " << msg->value;
         process_msg(msg);
+        return true;
     }
+    return false;
 }
