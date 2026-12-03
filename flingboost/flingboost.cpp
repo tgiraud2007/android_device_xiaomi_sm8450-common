@@ -13,8 +13,10 @@
 #include <android/binder_process.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <mutex>
+#include <unordered_map>
 
 namespace {
 
@@ -27,10 +29,25 @@ constexpr transaction_code_t kTransactionFlingEnd = FIRST_CALL_TRANSACTION + 1;
 
 constexpr int32_t kMinDurationMs = 50;
 constexpr int32_t kMaxDurationMs = 3000;
+constexpr uid_t kFirstAppUid = 10000;
+constexpr auto kMinStartInterval = std::chrono::milliseconds(80);
+constexpr auto kBudgetWindow = std::chrono::seconds(15);
+constexpr int32_t kMaxAppBudgetMs = 8000;
+constexpr size_t kMaxTrackedUids = 64;
+
+struct UidRateState {
+    std::chrono::steady_clock::time_point lastStart{};
+    std::chrono::steady_clock::time_point windowStart{};
+    int32_t usedBudgetMs = 0;
+};
 
 AIBinder_Class* gFlingClass = nullptr;
 std::mutex gPowerExtMutex;
 AIBinder* gPowerExt = nullptr;
+std::mutex gRateMutex;
+uid_t gActiveUid = 0;
+bool gHasActiveBoost = false;
+std::unordered_map<uid_t, UidRateState> gUidRates;
 
 AIBinder* getPowerExtLocked() {
     if (gPowerExt != nullptr) {
@@ -104,8 +121,61 @@ void* onCreate(void* args) {
 
 void onDestroy(void* /*userData*/) {}
 
+bool allowFlingStart(uid_t uid, int32_t durationMs) {
+    const auto now = std::chrono::steady_clock::now();
+    std::lock_guard<std::mutex> lock(gRateMutex);
+
+    if (uid >= kFirstAppUid) {
+        if (gUidRates.size() >= kMaxTrackedUids && gUidRates.find(uid) == gUidRates.end()) {
+            for (auto it = gUidRates.begin(); it != gUidRates.end();) {
+                if ((now - it->second.lastStart) > kBudgetWindow) {
+                    it = gUidRates.erase(it);
+                } else {
+                    ++it;
+                }
+            }
+            if (gUidRates.size() >= kMaxTrackedUids) {
+                gUidRates.clear();
+            }
+        }
+
+        UidRateState& state = gUidRates[uid];
+        if (state.lastStart != std::chrono::steady_clock::time_point{} &&
+            (now - state.lastStart) < kMinStartInterval) {
+            return false;
+        }
+        if (state.windowStart == std::chrono::steady_clock::time_point{} ||
+            (now - state.windowStart) >= kBudgetWindow) {
+            state.windowStart = now;
+            state.usedBudgetMs = 0;
+        }
+        if (state.usedBudgetMs + durationMs > kMaxAppBudgetMs) {
+            return false;
+        }
+        state.lastStart = now;
+        state.usedBudgetMs += durationMs;
+    }
+
+    gActiveUid = uid;
+    gHasActiveBoost = true;
+    return true;
+}
+
+bool allowFlingEnd(uid_t uid) {
+    std::lock_guard<std::mutex> lock(gRateMutex);
+    if (!gHasActiveBoost) {
+        return false;
+    }
+    if (uid >= kFirstAppUid && uid != gActiveUid) {
+        return false;
+    }
+    gHasActiveBoost = false;
+    return true;
+}
+
 binder_status_t onTransact(AIBinder* /*binder*/, transaction_code_t code, const AParcel* in,
                            AParcel* /*out*/) {
+    const uid_t callingUid = AIBinder_getCallingUid();
     int32_t durationMs = 0;
     int32_t type = 0;
 
@@ -119,11 +189,17 @@ binder_status_t onTransact(AIBinder* /*binder*/, transaction_code_t code, const 
         }
         durationMs = std::clamp(durationMs, kMinDurationMs, kMaxDurationMs);
         type = (type == 2) ? 2 : 1;
+        if (!allowFlingStart(callingUid, durationMs)) {
+            return STATUS_OK;
+        }
         forwardToPowerHal(kTransactionFlingStart, durationMs, type);
         return STATUS_OK;
     }
 
     if (code == kTransactionFlingEnd) {
+        if (!allowFlingEnd(callingUid)) {
+            return STATUS_OK;
+        }
         forwardToPowerHal(kTransactionFlingEnd, 0, 0);
         return STATUS_OK;
     }
