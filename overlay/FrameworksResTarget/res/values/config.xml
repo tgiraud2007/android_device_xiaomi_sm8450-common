@@ -33,4 +33,8 @@
 
     <!-- Whether the device enable the non-standalone (NSA) mode of 5G NR.-->
     <bool name="config_telephony5gNonStandalone">true</bool>
+
+    <!-- Enable Adaptive Battery and background current drain monitoring (non-restrictive) -->
+    <bool name="config_smart_battery_available">true</bool>
+    <bool name="config_bg_current_drain_monitor_enabled">true</bool>
 </resources>
