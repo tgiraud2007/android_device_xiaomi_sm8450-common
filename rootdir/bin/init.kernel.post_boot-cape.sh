@@ -23,18 +23,28 @@ echo 30 > /sys/devices/system/cpu/cpu7/core_ctl/busy_down_thres
 echo 100 > /sys/devices/system/cpu/cpu7/core_ctl/offline_delay_ms
 echo 1 > /sys/devices/system/cpu/cpu7/core_ctl/task_thres
 
-# Controls how many more tasks should be eligible to run on gold CPUs
-# w.r.t number of gold CPUs available to trigger assist (max number of
-# tasks eligible to run on previous cluster minus number of CPUs in
-# the previous cluster).
-#
-# Setting to 1 by default which means there should be at least
-# 4 tasks eligible to run on gold cluster (tasks running on gold cores
-# plus misfit tasks on silver cores) to trigger assitance from gold+.
-echo 1 > /sys/devices/system/cpu/cpu7/core_ctl/nr_prev_assist_thresh
+# Initialize 6.6 WALT core_ctl cluster masks so assist_params_initialized
+# becomes true and Gold LPM / rotation / packing hooks stay active even with
+# core_ctl hotplug disabled.
+echo 0x0F > /sys/devices/system/cpu/cpu0/core_ctl/nrrun_cpu_mask
+echo 0x0 > /sys/devices/system/cpu/cpu0/core_ctl/nrrun_cpu_misfit_mask
+echo 0x0 > /sys/devices/system/cpu/cpu0/core_ctl/assist_cpu_mask
+echo 0x0 > /sys/devices/system/cpu/cpu0/core_ctl/assist_cpu_misfit_mask
 
-# Disable Core control on silver
+echo 0x70 > /sys/devices/system/cpu/cpu4/core_ctl/nrrun_cpu_mask
+echo 0x0F > /sys/devices/system/cpu/cpu4/core_ctl/nrrun_cpu_misfit_mask
+echo 0x0 > /sys/devices/system/cpu/cpu4/core_ctl/assist_cpu_mask
+echo 0x0 > /sys/devices/system/cpu/cpu4/core_ctl/assist_cpu_misfit_mask
+
+echo 0x80 > /sys/devices/system/cpu/cpu7/core_ctl/nrrun_cpu_mask
+echo 0x70 > /sys/devices/system/cpu/cpu7/core_ctl/nrrun_cpu_misfit_mask
+echo 0x70 > /sys/devices/system/cpu/cpu7/core_ctl/assist_cpu_mask
+echo 0x0F > /sys/devices/system/cpu/cpu7/core_ctl/assist_cpu_misfit_mask
+
+# Keep core_ctl hotplug disabled across all clusters
 echo 0 > /sys/devices/system/cpu/cpu0/core_ctl/enable
+echo 0 > /sys/devices/system/cpu/cpu4/core_ctl/enable
+echo 0 > /sys/devices/system/cpu/cpu7/core_ctl/enable
 
 # Setting b.L scheduler parameters
 echo 75 85 > /proc/sys/walt/sched_downmigrate
@@ -167,7 +177,8 @@ done
 for ddrprime in $bus_dcvs/DDR/*prime
 do
 	echo 25 > $ddrprime/freq_scale_pct
-	echo 1881 > $ddrprime/freq_scale_limit_mhz
+	echo 0 > $ddrprime/freq_scale_floor_mhz
+	echo 1881 > $ddrprime/freq_scale_ceil_mhz
 done
 
 for qosgold in $bus_dcvs/DDRQOS/*gold

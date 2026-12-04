@@ -119,7 +119,7 @@ on early-boot
     chmod 0664 /dev/cpuset/surfaceflinger/cgroup.procs
 
 on boot
-    write /dev/cpuset/audio-app/cpus 1-2
+    write /dev/cpuset/audio-app/cpus 0-3
     chown system /sys/devices/platform/soc/990000.i2c/i2c-0/0-0038/trusted_touch_enable
     chmod 0660 /sys/devices/platform/soc/990000.i2c/i2c-0/0-0038/trusted_touch_enable
     chown system /sys/devices/platform/soc/990000.spi/spi_master/spi0/spi0.0/trusted_touch_enable
@@ -146,7 +146,9 @@ on init && property:ro.boot.mode=charger
 on charger
     start vendor.power_off_alarm
     setprop sys.usb.controller a600000.dwc3
+    setprop vendor.usb.controller a600000.dwc3
     wait /sys/class/udc/${sys.usb.controller}
+    chown system system /sys/class/backlight/panel0-backlight/brightness
     write /sys/kernel/cnss/charger_mode 1
 
 #service vendor.lowi /vendor/bin/sscrpcd
