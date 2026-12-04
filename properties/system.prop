@@ -7,9 +7,6 @@ media.stagefright.thumbnail.prefer_hw_codecs=true
 # QTI
 ro.vendor.qti.va_aosp.support=1
 
-# Radio
-ril.subscription.types=NV,RUIM
-
 # Sensors
 persist.vendor.sensors.enable.mag_filter=true
 
@@ -18,3 +15,14 @@ persist.debug.wfd.enable=1
 
 # Camera
 log.tag.CHIUSECASE=ERROR
+
+# Memory Management Daemon (mmd): fast lz4 foreground + zstd idle recompression
+mmd.zram.enabled=true
+mmd.zram.comp_algorithm=lz4
+mmd.zram.size=55%
+mmd.zram.recompression.enabled=true
+mmd.zram.recompression.algorithm=zstd
+mmd.zram.writeback.enabled=false
+
+# LMKD: reflect real ~3x ZRAM compression to avoid premature swap_is_low kills
+ro.lmk.swap_compression_ratio=2

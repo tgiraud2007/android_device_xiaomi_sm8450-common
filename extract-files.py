@@ -4,6 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+import subprocess
+
 from extract_utils.fixups_blob import (
     blob_fixup,
     blob_fixups_user_type,
@@ -33,6 +35,25 @@ def lib_fixup_vendor_suffix(lib: str, partition: str, *args, **kwargs):
     return f'{lib}_{partition}' if partition == 'vendor' else None
 
 
+def patch_thermal_boost_conf(ctx, file, file_path, *args, **kwargs):
+    key_hex = b'thermalbooster.h'.hex()
+    dec = subprocess.run(
+        ['openssl', 'enc', '-d', '-aes-128-cbc', '-K', key_hex, '-iv', key_hex, '-in', file_path],
+        capture_output=True,
+        check=True,
+    ).stdout
+    patched = dec.replace(
+        b'vendor.qti.camera.provider@2.7-service_64',
+        b'vendor.qti.camera.provider-service_64',
+    )
+    if patched != dec:
+        subprocess.run(
+            ['openssl', 'enc', '-e', '-aes-128-cbc', '-K', key_hex, '-iv', key_hex, '-out', file_path],
+            input=patched,
+            check=True,
+        )
+
+
 lib_fixups: lib_fixups_user_type = {
     **lib_fixups,
     # These dependencies are supplied by the per-device vendor namespace.
@@ -59,9 +80,17 @@ blob_fixups: blob_fixups_user_type = {
         .replace_needed('android.media.audio.common.types-V4-cpp.so', 'android.media.audio.common.types-V5-cpp.so'),
     'system_ext/lib64/vendor.qti.hardware.qccsyshal@1.2-halimpl.so': blob_fixup()
         .replace_needed('libprotobuf-cpp-full.so', 'libprotobuf-cpp-full-21.7.so'),
-    (
-        'vendor/etc/msm_irqbalance.conf'
-    ): blob_fixup()
+    'vendor/etc/init/netmgrd.rc': blob_fixup()
+        .regex_replace(
+            r'\n    #Load rmnet_core driver\n(?:    exec [^\n]+modprobe[^\n]+\n)+',
+            '\n',
+        ),
+    'vendor/etc/init/vendor.qti.camera.provider-service_64.rc': blob_fixup()
+        .regex_replace(
+            'task_profiles CameraServiceCapacity HighPerformance ProcessCapacityHigh',
+            'task_profiles CameraServiceCapacity CameraServicePerformance',
+        ),
+    'vendor/etc/msm_irqbalance.conf': blob_fixup()
         .regex_replace(
             r'(IGNORED_IRQ=27,23,38)$',
             r'\1,115,332'
@@ -110,6 +139,8 @@ blob_fixups: blob_fixups_user_type = {
             r'        <SysNode Idx="0xE" Node="/sys/kernel/msm_performance/notify/top_load_cluster" />\n'
             r'        <SysNode Idx="0xF" Node="/sys/kernel/msm_performance/notify/curr_cap_cluster" />',
         ),
+    'vendor/etc/perf/thermal-boost.conf': blob_fixup()
+        .call(patch_thermal_boost_conf, need_tmp_dir=False),
     (
         'vendor/bin/hw/android.hardware.security.keymint-service-qti',
         'vendor/lib64/libqtikeymint.so',
@@ -139,10 +170,6 @@ blob_fixups: blob_fixups_user_type = {
         .regex_replace(
             r'(\s*)if \[ \$build_codename -le "13" \]; then\n\s*(setprop vendor\.netflix\.bsp_rev "Q(?:7450-35705-1|8450-34634-1)")\n\s*fi',
             r'\1\2',
-        ),
-    'vendor/bin/qcc-trd': blob_fixup()
-        .replace_needed(
-            'libgrpc++_unsecure.so', 'libgrpc++_unsecure_prebuilt.so'
         ),
     'vendor/etc/display/DPU8__.xml': blob_fixup()
         .regex_replace('.*<Param62>.*\n', '')

@@ -30,46 +30,14 @@
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #=============================================================================
 
-function configure_zram_parameters() {
-	MemTotalStr=`cat /proc/meminfo | grep MemTotal`
-	MemTotal=${MemTotalStr:16:8}
-
-	# Zram disk - 75% for Go and < 2GB devices .
-	# For >2GB Non-Go devices, size = 50% of RAM size. Limit the size to 6GB.
-	# And enable lz4 zram compression for Go targets.
-
-	let RamSizeGB="( $MemTotal / 1048576 ) + 1"
-	diskSizeUnit=M
-	if [ $RamSizeGB -le 2 ]; then
-		let zRamSizeMB="( $RamSizeGB * 1024 ) * 3 / 4"
-	else
-		let zRamSizeMB="( $RamSizeGB * 1024 ) / 2"
+function configure_zram_slab_parameters() {
+	# ZRAM may use more memory than it saves if SLAB_STORE_USER
+	# debug option is enabled (zram0 itself is configured by mmd).
+	if [ -e /sys/kernel/slab/zs_handle ]; then
+		echo 0 > /sys/kernel/slab/zs_handle/store_user
 	fi
-
-	# use MB avoid 32 bit overflow
-	if [ $zRamSizeMB -gt 6144 ]; then
-		let zRamSizeMB=6144
-	fi
-
-	echo lz4 > /sys/block/zram0/comp_algorithm
-
-	if [ -f /sys/block/zram0/disksize ]; then
-		if [ -f /sys/block/zram0/use_dedup ]; then
-			echo 1 > /sys/block/zram0/use_dedup
-		fi
-		echo "$zRamSizeMB""$diskSizeUnit" > /sys/block/zram0/disksize
-
-		# ZRAM may use more memory than it saves if SLAB_STORE_USER
-		# debug option is enabled.
-		if [ -e /sys/kernel/slab/zs_handle ]; then
-			echo 0 > /sys/kernel/slab/zs_handle/store_user
-		fi
-		if [ -e /sys/kernel/slab/zspage ]; then
-			echo 0 > /sys/kernel/slab/zspage/store_user
-		fi
-
-		mkswap /dev/block/zram0
-		swapon /dev/block/zram0 -p 32758
+	if [ -e /sys/kernel/slab/zspage ]; then
+		echo 0 > /sys/kernel/slab/zspage/store_user
 	fi
 }
 
@@ -118,10 +86,9 @@ function configure_memory_parameters() {
 	# Set allocstall_threshold to 0 for all targets.
 	#
 
-	configure_zram_parameters
+	configure_zram_slab_parameters
 	configure_read_ahead_kb_values
 	echo 60 > /proc/sys/vm/swappiness
-	echo 43 > /proc/sys/vm/watermark_scale_factor
 	echo 0 > /proc/sys/vm/watermark_boost_factor
 
 	# Disable periodic kcompactd wakeups. We do not use THP, so having many
@@ -133,21 +100,6 @@ function configure_memory_parameters() {
 	# value during online/offline pages.
 	if [ -f /sys/kernel/mm/transparent_hugepage/enabled ]; then
 		echo never > /sys/kernel/mm/transparent_hugepage/enabled
-	fi
-
-	MemTotalStr=`cat /proc/meminfo | grep MemTotal`
-	MemTotal=${MemTotalStr:16:8}
-	let RamSizeGB="( $MemTotal / 1048576 ) + 1"
-
-	# Set the min_free_kbytes to standard kernel value
-	if [ $RamSizeGB -ge 8 ]; then
-		echo 11584 > /proc/sys/vm/min_free_kbytes
-	elif [ $RamSizeGB -ge 4 ]; then
-		echo 8192 > /proc/sys/vm/min_free_kbytes
-	elif [ $RamSizeGB -ge 2 ]; then
-		echo 5792 > /proc/sys/vm/min_free_kbytes
-	else
-		echo 4096 > /proc/sys/vm/min_free_kbytes
 	fi
 }
 
