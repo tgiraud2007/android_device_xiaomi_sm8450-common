@@ -1,0 +1,12 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+aconfig_values {
+    name: "aconfig-values-xiaomi_sm8450-cp2a-com.android.server.am-all",
+    package: "com.android.server.am",
+    srcs: [
+        "*_flag_values.textproto",
+    ],
+}
