@@ -1,7 +1,6 @@
 arm_smmu.ko
 bcl_pmic5.ko
 bwmon.ko
-cfg80211.ko
 clk-dummy.ko
 clk-qcom.ko
 clk-rpmh.ko
@@ -24,9 +23,7 @@ icc-bcm-voter.ko
 icc-debug.ko
 icc-rpmh.ko
 iommu-logger.ko
-libarc4.ko
 llcc-qcom.ko
-mac80211.ko
 mem-hooks.ko
 hwid.ko
 mem_buf.ko

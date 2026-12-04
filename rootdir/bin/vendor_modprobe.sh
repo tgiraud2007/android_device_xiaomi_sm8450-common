@@ -26,14 +26,17 @@ do
 	fi
 	# Filter out modules in blocklist - we would see unnecessary errors otherwise
 	load_modules=$(cat ${dir}/modules.load | grep -w -v ${blocklist_expr})
-	first_module=$(echo ${load_modules} | cut -d " " -f1)
-	other_modules=$(echo ${load_modules} | cut -d " " -f2-)
-	if ! ${MODPROBE} -b -s -d ${dir} -a ${first_module} > /dev/null ; then
-		continue
-	fi
-	# load modules individually in case one of them fails to init
-	for module in ${other_modules}; do
-		( ${MODPROBE} -b -s -d ${dir} -a ${module} > /dev/null ) &
+	# Load modules with bounded parallelism so a single failure never aborts the
+	# rest of modules.load and module_mutex contention stays low during boot.
+	max_jobs=8
+	jobs_running=0
+	for module in ${load_modules}; do
+		${MODPROBE} -b -s -d ${dir} -a ${module} > /dev/null &
+		jobs_running=$((jobs_running + 1))
+		if [ "${jobs_running}" -ge "${max_jobs}" ]; then
+			wait
+			jobs_running=0
+		fi
 	done
 
 	wait

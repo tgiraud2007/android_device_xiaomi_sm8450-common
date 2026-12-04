@@ -11,7 +11,6 @@ boot_stats.ko
 bwmon.ko
 camcc-waipio.ko
 cdsprm.ko
-cfg80211.ko
 clk-dummy.ko
 clk-qcom.ko
 clk-rpmh.ko
@@ -63,11 +62,9 @@ iommu-logger.ko
 leds-qpnp-vibrator-ldo.ko
 leds-qti-flash.ko
 leds-qti-tri-led.ko
-libarc4.ko
 llcc-qcom.ko
 llcc_perfmon.ko
 lontium-lt9611uxc.ko
-mac80211.ko
 mdt_loader.ko
 mem-hooks.ko
 hwid.ko

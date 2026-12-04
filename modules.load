@@ -111,6 +111,7 @@ pwm-qti-lpg.ko
 q6_dlkm.ko
 q6_notifier_dlkm.ko
 q6_pdr_dlkm.ko
+cfg80211.ko
 qca_cld3_qca6490.ko
 qce50_dlkm.ko
 qcedev-mod_dlkm.ko

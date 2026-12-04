@@ -48,18 +48,16 @@ on init
     wait_for_prop vendor.all.modules.ready 1
     exec_background u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor_dlkm/lib/modules block2mtd
 
-    # Create cgroup mount point for memory
-    mkdir /sys/fs/cgroup/memory/bg 0750 root system
-    write /sys/fs/cgroup/memory/bg/memory.swappiness 140
-    write /sys/fs/cgroup/memory/bg/memory.move_charge_at_immigrate 1
-    chown root system /sys/fs/cgroup/memory/bg/tasks
-    chmod 0660 /sys/fs/cgroup/memory/bg/tasks
-
 on post-fs
-    # set aggressive read ahead for dm-0 and dm-1 during boot up
+    # set aggressive read ahead for dm-0..dm-7 during boot up
     write /sys/block/dm-0/queue/read_ahead_kb 2048
     write /sys/block/dm-1/queue/read_ahead_kb 2048
     write /sys/block/dm-2/queue/read_ahead_kb 2048
+    write /sys/block/dm-3/queue/read_ahead_kb 2048
+    write /sys/block/dm-4/queue/read_ahead_kb 2048
+    write /sys/block/dm-5/queue/read_ahead_kb 2048
+    write /sys/block/dm-6/queue/read_ahead_kb 2048
+    write /sys/block/dm-7/queue/read_ahead_kb 2048
 
 on early-boot
     # Allow subsystem (modem etc) debugging
@@ -68,9 +66,8 @@ on early-boot
     exec_background u:r:vendor_qti_init_shell_bg:s0 -- /vendor/bin/init.qti.write.sh /sys/devices/virtual/cvp/cvp/boot 1
 
 on boot
-    # Set the console loglevel to < KERN_WARN
-    # Set the default message loglevel to KERN_INFO
-    write /proc/sys/kernel/printk "4 6 1 7"
+    # Set console loglevel to KERN_WARNING (consolidated from init.qcom.sh)
+    write /proc/sys/kernel/printk "4 4 1 4"
 
     # Allow access to dload sysfs node
     chown root system /sys/kernel/dload/emmc_dload
@@ -80,7 +77,7 @@ on boot
     chown root system /sys/kernel/dload/dload_mode
     chmod 0660 /sys/kernel/dload/dload_mode
 
-    # set the io-scheduler to mq-deadline on UFS devices and bfq on eMMC/SD
+    # Set the io-scheduler to mq-deadline on UFS devices and tune for flash
     write /sys/block/sda/queue/scheduler mq-deadline
     write /sys/block/sdb/queue/scheduler mq-deadline
     write /sys/block/sdc/queue/scheduler mq-deadline
@@ -89,12 +86,22 @@ on boot
     write /sys/block/sdf/queue/scheduler mq-deadline
     write /sys/block/sdg/queue/scheduler mq-deadline
     write /sys/block/sdh/queue/scheduler mq-deadline
-    write /sys/class/block/mmcblk0/queue/scheduler bfq
-    write /sys/class/block/mmcblk1/queue/scheduler bfq
 
-    # update io-scheduler tunables
-    write /sys/class/block/mmcblk0/queue/iosched/slice_idle 0
-    write /sys/class/block/mmcblk1/queue/iosched/slice_idle 0
+    write /sys/block/sda/queue/iosched/async_depth 32
+    write /sys/block/sda/queue/iosched/read_expire 125
+    write /sys/block/sda/queue/iosched/write_expire 2000
+    write /sys/block/sda/queue/iosched/fifo_batch 8
+    write /sys/block/sda/queue/iosched/front_merges 0
+    write /sys/block/sde/queue/iosched/async_depth 32
+    write /sys/block/sde/queue/iosched/read_expire 125
+    write /sys/block/sde/queue/iosched/write_expire 2000
+    write /sys/block/sde/queue/iosched/fifo_batch 8
+    write /sys/block/sde/queue/iosched/front_merges 0
+    write /sys/block/sdf/queue/iosched/async_depth 32
+    write /sys/block/sdf/queue/iosched/read_expire 125
+    write /sys/block/sdf/queue/iosched/write_expire 2000
+    write /sys/block/sdf/queue/iosched/fifo_batch 8
+    write /sys/block/sdf/queue/iosched/front_merges 0
 
     # Allow access to memory hotplug device attributes
     chown system system /sys/kernel/mem-offline/anon_migrate
@@ -143,11 +150,18 @@ service kernel-post-boot /vendor/bin/sh /vendor/bin/init.kernel.post_boot.sh
 
 on property:sys.boot_completed=1
     write /dev/kmsg "Boot completed "
-    #Reset read ahead for dm-0, dm-1 and dm-2 to 128kb
+    # Reset read ahead for dm-0..dm-7 to 128kb
     write /sys/block/dm-0/queue/read_ahead_kb 128
     write /sys/block/dm-1/queue/read_ahead_kb 128
     write /sys/block/dm-2/queue/read_ahead_kb 128
+    write /sys/block/dm-3/queue/read_ahead_kb 128
+    write /sys/block/dm-4/queue/read_ahead_kb 128
+    write /sys/block/dm-5/queue/read_ahead_kb 128
+    write /sys/block/dm-6/queue/read_ahead_kb 128
+    write /sys/block/dm-7/queue/read_ahead_kb 128
     write /proc/sys/vm/page-cluster 0
+    write /proc/sys/vm/dirty_background_bytes 67108864
+    write /proc/sys/vm/dirty_bytes 268435456
     start kernel-boot
     start kernel-post-boot
 
