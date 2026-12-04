@@ -32,13 +32,14 @@ constexpr int32_t kMaxDurationMs = 3000;
 constexpr uid_t kFirstAppUid = 10000;
 constexpr auto kMinStartInterval = std::chrono::milliseconds(80);
 constexpr auto kBudgetWindow = std::chrono::seconds(15);
-constexpr int32_t kMaxAppBudgetMs = 8000;
+constexpr int32_t kMaxAppBudgetMs = 12000;
 constexpr size_t kMaxTrackedUids = 64;
 
 struct UidRateState {
     std::chrono::steady_clock::time_point lastStart{};
     std::chrono::steady_clock::time_point windowStart{};
     int32_t usedBudgetMs = 0;
+    int32_t activeChargedMs = 0;
 };
 
 AIBinder_Class* gFlingClass = nullptr;
@@ -121,6 +122,21 @@ void* onCreate(void* args) {
 
 void onDestroy(void* /*userData*/) {}
 
+void reconcileActiveBoostLocked(UidRateState& state, std::chrono::steady_clock::time_point now) {
+    if (state.activeChargedMs <= 0) {
+        return;
+    }
+    int64_t elapsedMs = 0;
+    if (state.lastStart != std::chrono::steady_clock::time_point{} && now > state.lastStart) {
+        elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - state.lastStart).count();
+    }
+    const int32_t actualMs = static_cast<int32_t>(
+            std::clamp<int64_t>(elapsedMs, 0, state.activeChargedMs));
+    const int32_t refundMs = state.activeChargedMs - actualMs;
+    state.usedBudgetMs = std::max(0, state.usedBudgetMs - refundMs);
+    state.activeChargedMs = 0;
+}
+
 bool allowFlingStart(uid_t uid, int32_t durationMs) {
     const auto now = std::chrono::steady_clock::now();
     std::lock_guard<std::mutex> lock(gRateMutex);
@@ -144,6 +160,7 @@ bool allowFlingStart(uid_t uid, int32_t durationMs) {
             (now - state.lastStart) < kMinStartInterval) {
             return false;
         }
+        reconcileActiveBoostLocked(state, now);
         if (state.windowStart == std::chrono::steady_clock::time_point{} ||
             (now - state.windowStart) >= kBudgetWindow) {
             state.windowStart = now;
@@ -154,6 +171,7 @@ bool allowFlingStart(uid_t uid, int32_t durationMs) {
         }
         state.lastStart = now;
         state.usedBudgetMs += durationMs;
+        state.activeChargedMs = durationMs;
     }
 
     gActiveUid = uid;
@@ -162,12 +180,19 @@ bool allowFlingStart(uid_t uid, int32_t durationMs) {
 }
 
 bool allowFlingEnd(uid_t uid) {
+    const auto now = std::chrono::steady_clock::now();
     std::lock_guard<std::mutex> lock(gRateMutex);
     if (!gHasActiveBoost) {
         return false;
     }
     if (uid >= kFirstAppUid && uid != gActiveUid) {
         return false;
+    }
+    if (gActiveUid >= kFirstAppUid) {
+        auto it = gUidRates.find(gActiveUid);
+        if (it != gUidRates.end()) {
+            reconcileActiveBoostLocked(it->second, now);
+        }
     }
     gHasActiveBoost = false;
     return true;
