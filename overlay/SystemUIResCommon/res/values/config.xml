@@ -36,4 +36,13 @@
         <item>0</item>
         <item>0</item>
     </integer-array>
+
+    <!-- Whether to enable audio input routing in the media output dialog -->
+    <bool name="config_enableInputRouting">true</bool>
+
+    <!-- Whether to show a warning notification when device's skin temperature is high -->
+    <integer name="config_showTemperatureWarning">1</integer>
+
+    <!-- Whether or not to show the UMO on the glanceable hub when media is playing -->
+    <bool name="config_showUmoOnHub">true</bool>
 </resources>

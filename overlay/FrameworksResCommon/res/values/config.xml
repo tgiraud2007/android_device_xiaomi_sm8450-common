@@ -204,4 +204,8 @@
 
     <!-- Enable touchscreen haptic scroll feedback -->
     <bool name="config_viewTouchScreenHapticScrollFeedbackEnabled">true</bool>
+
+    <!-- Enable default notes role for the Notes QS tile -->
+    <bool name="config_enableDefaultNotes">true</bool>
+    <bool name="config_enableDefaultNotesForWorkProfile">true</bool>
 </resources>
