@@ -84,15 +84,21 @@ void LightNotifier::notify() {
         return;
     }
 
+    const size_t numSysfs = pollfds.size();
+    const int wakeFd = stopFd();
+    if (wakeFd >= 0) {
+        pollfds.push_back({.fd = wakeFd, .events = POLLIN, .revents = 0});
+    }
+
     _oem_msg msg{};
 
     // Read once so that the next poll only returns on changes
-    for (size_t i = 0; i < pollfds.size(); i++) {
+    for (size_t i = 0; i < numSysfs; i++) {
         pollfds[i].revents = POLLPRI;
     }
 
     while (mActive) {
-        for (size_t i = 0; i < pollfds.size(); i++) {
+        for (size_t i = 0; i < numSysfs; i++) {
             short revents = pollfds[i].revents;
             pollfds[i].revents = 0;
             if (!(revents & (POLLERR | POLLPRI))) {
@@ -116,12 +122,15 @@ void LightNotifier::notify() {
             }
         }
 
-        int rc = poll(pollfds.data(), pollfds.size(), 500);
+        int rc = poll(pollfds.data(), pollfds.size(), wakeFd >= 0 ? -1 : 500);
         if (rc <= 0) {
             if (rc < 0 && errno != EINTR) {
                 PLOG(ERROR) << "failed to poll display nodes";
             }
             continue;
+        }
+        if (wakeFd >= 0 && (pollfds[numSysfs].revents & POLLIN)) {
+            break;
         }
     }
 }

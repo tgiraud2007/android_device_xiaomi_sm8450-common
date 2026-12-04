@@ -41,10 +41,7 @@ int main() {
         notifier->activate();
     }
 
-    while (true) {
-        // Sleep to keep the notifiers alive
-        std::this_thread::sleep_for(std::chrono::seconds(10));
-    }
+    ABinderProcess_joinThreadPool();
 
     // Should never reach this
     return EXIT_SUCCESS;

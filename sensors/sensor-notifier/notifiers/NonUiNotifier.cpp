@@ -76,7 +76,7 @@ void NonUiNotifier::notify() {
     std::vector<android::base::unique_fd> fds;
     std::vector<pollfd> pollfds;
     fds.reserve(paths.size());
-    pollfds.reserve(paths.size());
+    pollfds.reserve(paths.size() + 1);
     for (size_t i = 0; i < paths.size(); ++i) {
         android::base::unique_fd fd(open(paths[i], O_RDONLY));
         if (fd.get() < 0) {
@@ -88,11 +88,16 @@ void NonUiNotifier::notify() {
         pollfds.push_back({.fd = fd.get(), .events = POLLPRI, .revents = POLLPRI});
         fds.push_back(std::move(fd));
     }
+    const size_t numSysfs = pollfds.size();
+    const int wakeFd = stopFd();
+    if (wakeFd >= 0) {
+        pollfds.push_back({.fd = wakeFd, .events = POLLIN, .revents = 0});
+    }
 
     bool firstRead = true;
     while (mActive) {
         if (!firstRead) {
-            int rc = poll(pollfds.data(), pollfds.size(), 500);
+            int rc = poll(pollfds.data(), pollfds.size(), wakeFd >= 0 ? -1 : 500);
             if (rc < 0) {
                 if (errno == EINTR) continue;
                 LOG(ERROR) << "failed to poll, err: " << errno;
@@ -101,13 +106,16 @@ void NonUiNotifier::notify() {
             if (rc == 0) {
                 continue;
             }
+            if (wakeFd >= 0 && (pollfds[numSysfs].revents & POLLIN)) {
+                break;
+            }
         }
         firstRead = false;
 
         // Read every node initially and on each wake-up: an unread sysfs node
         // keeps its event pending and poll() returns at once forever.
         bool enabled = false;
-        for (size_t i = 0; i < pollfds.size(); ++i) {
+        for (size_t i = 0; i < numSysfs; ++i) {
             if (readBool(pollfds[i].fd)) {
                 enabled = true;
             }
