@@ -9,6 +9,7 @@ import /vendor/etc/init/hw/init.batterysecret.rc
 
 on init
     write /proc/sys/net/core/default_qdisc fq_codel
+    write /proc/sys/net/ipv4/tcp_slow_start_after_idle 0
 
 on fs
     mkdir /mnt/vendor/persist/haptics 0755 system system
