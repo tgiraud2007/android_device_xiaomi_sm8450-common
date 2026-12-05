@@ -103,11 +103,13 @@ on charger
     restart vendor.charger
 
 on property:sys.boot_completed=1
-    # Start in normal thermal mode (Power HAL Mode::GAME switches to 23 on demand)
-    write /sys/devices/virtual/thermal/thermal_message/sconfig 0
+    # Start in per-normal thermal mode (Power HAL Mode::GAME switches to 23 on demand)
+    write /sys/devices/virtual/thermal/thermal_message/sconfig 30
 
     # Configure uclamp (leave top-app min at 0 so EAS + ADPF control scaling)
     write /dev/cpuctl/top-app/cpu.uclamp.min 0
+    write /dev/cpuctl/background/cpu.uclamp.max 80
+    write /dev/cpuctl/system-background/cpu.uclamp.max 40
     write /dev/cpuctl/nnapi-hal/cpu.uclamp.min 2
     write /dev/cpuctl/nnapi-hal/cpu.uclamp.latency_sensitive 0
 
