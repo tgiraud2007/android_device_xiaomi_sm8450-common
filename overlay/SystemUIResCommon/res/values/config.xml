@@ -37,6 +37,18 @@
         <item>0</item>
     </integer-array>
 
+    <!-- Doze: Table that translates sensor values from the doze_brightness_sensor_type sensor
+               to an opacity value for a black scrim that is overlaid in AOD to darken the AOD
+               wallpaper. -->
+    <integer-array name="config_doze_brightness_sensor_to_wallpaper_scrim_opacity">
+        <item>-1</item>
+        <item>-1</item>
+        <item>-1</item>
+        <item>0</item>
+        <item>0</item>
+        <item>0</item>
+    </integer-array>
+
     <!-- Whether to enable audio input routing in the media output dialog -->
     <bool name="config_enableInputRouting">true</bool>
 
