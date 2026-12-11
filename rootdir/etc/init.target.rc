@@ -131,7 +131,8 @@ on boot
     chown system /sys/devices/system/cpu/hyp_core_ctl/enable
     chown system /sys/devices/system/cpu/hyp_core_ctl/hcc_min_freq
 
-    # Battery charger controls
+on property:sys.boot_completed=1
+    # Battery charger controls (created asynchronously after ADSP pmic_glink probe)
     chown system system /sys/class/qcom-battery/charge_thermal_limit
     chmod 0660 /sys/class/qcom-battery/charge_thermal_limit
     chown system system /sys/class/qcom-battery/charging_enabled
