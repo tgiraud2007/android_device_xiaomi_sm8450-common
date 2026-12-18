@@ -9,6 +9,7 @@
 #include <android-base/logging.h>
 #include <android-base/properties.h>
 #include <android/binder_process.h>
+#include <hidl/HidlTransportSupport.h>
 
 #include "SensorNotifierExt.h"
 #include "SscCalApi.h"
@@ -16,7 +17,9 @@
 #include "notifiers/NonUiNotifier.h"
 
 int main() {
-    ABinderProcess_setThreadPoolMaxThreadCount(2);
+    android::hardware::configureRpcThreadpool(4, true /* callerWillJoin */);
+
+    ABinderProcess_setThreadPoolMaxThreadCount(4);
     ABinderProcess_startThreadPool();
 
     sp<ISensorManager> manager = ISensorManager::getService();
@@ -41,7 +44,7 @@ int main() {
         notifier->activate();
     }
 
-    ABinderProcess_joinThreadPool();
+    android::hardware::joinRpcThreadpool();
 
     // Should never reach this
     return EXIT_SUCCESS;
