@@ -2,8 +2,6 @@ adsp_loader_dlkm.ko
 adsp_sleepmon.ko
 altmode-glink.ko
 arm_smmu.ko
-atmel_mxt_ts.ko
-fts_touch_spi.ko
 bam_dma.ko
 bcl_pmic5.ko
 bcl_soc.ko
@@ -64,7 +62,6 @@ leds-qti-flash.ko
 leds-qti-tri-led.ko
 llcc-qcom.ko
 llcc_perfmon.ko
-lontium-lt9611uxc.ko
 mdt_loader.ko
 mem-hooks.ko
 hwid.ko
@@ -112,7 +109,6 @@ mtd_blkdevs.ko
 mtdblock.ko
 mtdoops.ko
 pm8941-pwrkey.ko
-aw8697-haptic.ko
 pmic-pon-log.ko
 policy_engine.ko
 proxy-consumer.ko

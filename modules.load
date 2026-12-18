@@ -1,8 +1,6 @@
 adsp_loader_dlkm.ko
 adsp_sleepmon.ko
 altmode-glink.ko
-atmel_mxt_ts.ko
-fts_touch_spi.ko
 audio_pkt_dlkm.ko
 audio_prm_dlkm.ko
 audpkt_ion_dlkm.ko
@@ -43,7 +41,6 @@ gpucc-waipio.ko
 gsim.ko
 gunyah_loader.ko
 hdcp_qseecom_dlkm.ko
-hdmi_dlkm.ko
 heap_mem_ext_v01.ko
 hung_task_enh.ko
 hvc_gunyah.ko
@@ -57,7 +54,6 @@ leds-qpnp-vibrator-ldo.ko
 leds-qti-flash.ko
 leds-qti-tri-led.ko
 llcc_perfmon.ko
-lontium-lt9611uxc.ko
 lpass_cdc_dlkm.ko
 lpass_cdc_rx_macro_dlkm.ko
 lpass_cdc_tx_macro_dlkm.ko
@@ -65,7 +61,6 @@ lpass_cdc_va_macro_dlkm.ko
 lpass_cdc_wsa2_macro_dlkm.ko
 lpass_cdc_wsa_macro_dlkm.ko
 aw882xx_dlkm.ko
-cs35l41_dlkm.ko
 machine_dlkm.ko
 mbhc_dlkm.ko
 mdt_loader.ko
@@ -104,7 +99,6 @@ pinctrl-spmi-gpio.ko
 pinctrl-spmi-mpp.ko
 pinctrl_lpi_dlkm.ko
 pm8941-pwrkey.ko
-aw8697-haptic.ko
 pmic-pon-log.ko
 policy_engine.ko
 pwm-qti-lpg.ko
@@ -218,7 +212,5 @@ fpc1540.ko
 qts.ko
 goodix_ts.ko
 goodix_tee.ko
-aw862xx_haptic.ko
 fan53555.ko
-stmvl53l5.ko
 wl2866d.ko
