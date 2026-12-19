@@ -26,3 +26,7 @@ mmd.zram.writeback.enabled=false
 
 # LMKD: reflect real ~3x ZRAM compression to avoid premature swap_is_low kills
 ro.lmk.swap_compression_ratio=2
+
+# Bootanimation: match RGB_565 surface format and widen multithreaded decode lookahead
+persist.sys.bootanim.decode.rgb565=true
+ro.bootanim.texture_load_threads=6
