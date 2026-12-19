@@ -1,6 +1,6 @@
 flag_value {
   package: "com.android.systemui"
-  name: "notif_focusable_with_qs_open"
+  name: "face_unlock_default_ripple_location_fix"
   state: ENABLED
   permission: READ_ONLY
 }
